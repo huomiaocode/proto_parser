@@ -122,3 +122,48 @@ def test_field_trailing_comments_are_preserved(tmp_path):
         ("required", "uint32", "id", 1, "标识 {id}"),
         ("repeated", "string", "labels", 2, "标签"),
     ]
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_previous_message_trailing_comment_does_not_leak(tmp_path, newline):
+    content = newline.join(
+        [
+            "message First {",
+            "    uint32 id = 1;",
+            "} // First 的尾注释",
+            "message Second {",
+            "    string name = 2;",
+            "}",
+            "",
+        ]
+    )
+    info = parse_text(tmp_path, content)
+
+    assert [(message.name, message.comments) for message in info.messageInfos] == [
+        ("First", ""),
+        ("Second", ""),
+    ]
+    assert [
+        [(item.optType, item.fieldType, item.name, item.serial) for item in message.items]
+        for message in info.messageInfos
+    ] == [[("optional", "uint32", "id", 1)], [("optional", "string", "name", 2)]]
+    assert "First 的尾注释" not in [message.comments for message in info.messageInfos]
+
+
+@pytest.mark.parametrize("indent", ["    ", "\t"], ids=["spaces", "tab"])
+def test_indented_standalone_comment_keeps_comment_prefix(tmp_path, indent):
+    info = parse_text(
+        tmp_path,
+        f"{indent}// 缩进中文注释\n"
+        f"{indent}message Indented {{\n"
+        f"{indent}    uint32 id = 1;\n"
+        f"{indent}}}\n",
+    )
+
+    assert len(info.messageInfos) == 1
+    message = info.messageInfos[0]
+    assert (message.name, message.comments) == ("Indented", "缩进中文注释")
+    assert [
+        (item.optType, item.fieldType, item.name, item.serial, item.comments)
+        for item in message.items
+    ] == [("optional", "uint32", "id", 1, "")]
