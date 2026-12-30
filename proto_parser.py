@@ -85,7 +85,7 @@ class ProtoInfo:
         # 查找消息，循环遍历，处理message嵌套
         messages = []
         while True:
-            c = re.compile("(//[^\n\{\}]*?(?=message))?(message\s+\w+\s*\{[^\{\}]*?\})", flags=re.M|re.S)
+            c = re.compile(r"(?:(//[^\r\n\{\}]*)\r?\n[ \t]*)?(message\s+\w+\s*\{[^\{\}]*?\})", flags=re.M|re.S)
             messages_ = c.findall(parseContent)
             if len(messages_) == 0:
                 break
