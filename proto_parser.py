@@ -85,12 +85,12 @@ class ProtoInfo:
         # 查找消息，循环遍历，处理message嵌套
         messages = []
         while True:
-            c = re.compile("(//[^\n\{\}]*?(?=message))?(message\s+\w+\s*\{[^\{\}]*?\})", flags=re.M|re.S)
+            c = re.compile(r"(?:^[ \t]*(//[^\r\n\{\}]*)\r?\n[ \t]*)?(message\s+\w+\s*\{[^\{\}]*?\})", flags=re.M|re.S)
             messages_ = c.findall(parseContent)
             if len(messages_) == 0:
                 break
             messages.extend(messages_)
-            parseContent = re.sub(c, "", parseContent)
+            parseContent = re.sub(c, "_", parseContent)
 
         # 解析枚举
         for comments, enumStr in enums:
