@@ -167,3 +167,55 @@ def test_indented_standalone_comment_keeps_comment_prefix(tmp_path, indent):
         (item.optType, item.fieldType, item.name, item.serial, item.comments)
         for item in message.items
     ] == [("optional", "uint32", "id", 1, "")]
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_nested_message_consumption_preserves_comment_ownership(tmp_path, newline):
+    for first_comment, second_comment in [
+        ("", ""),
+        ("First 的前置注释", "Second 的前置注释"),
+    ]:
+        lines = []
+        if first_comment:
+            lines.append(f"// {first_comment}")
+        lines.extend(
+            [
+                "message First {",
+                "    required uint32 id = 1;",
+                "} // First 的尾注释",
+            ]
+        )
+        if second_comment:
+            lines.append(f"// {second_comment}")
+        lines.extend(
+            [
+                "message Second {",
+                "    message Child {",
+                "        optional string label = 2; // Child 字段注释",
+                "    }",
+                "    required int32 count = 3;",
+                "}",
+                "",
+            ]
+        )
+        info = parse_text(tmp_path, newline.join(lines))
+
+        assert [(message.name, message.comments) for message in info.messageInfos] == [
+            ("First", first_comment),
+            ("Child", ""),
+            ("Second", second_comment),
+        ]
+        assert [
+            [
+                (item.optType, item.fieldType, item.name, item.serial, item.comments)
+                for item in message.items
+            ]
+            for message in info.messageInfos
+        ] == [
+            [("required", "uint32", "id", 1, "")],
+            [("optional", "string", "label", 2, "Child 字段注释")],
+            [("required", "int32", "count", 3, "")],
+        ]
+        assert "First 的尾注释" not in [
+            message.comments for message in info.messageInfos
+        ]

@@ -90,7 +90,7 @@ class ProtoInfo:
             if len(messages_) == 0:
                 break
             messages.extend(messages_)
-            parseContent = re.sub(c, "", parseContent)
+            parseContent = re.sub(c, "_", parseContent)
 
         # 解析枚举
         for comments, enumStr in enums:
